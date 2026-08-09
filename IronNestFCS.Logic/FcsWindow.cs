@@ -16,17 +16,18 @@ namespace IronNestFCS.Logic;
 public class FcsWindow
 {
     private readonly FSC fcs;
+    private readonly TacticalRadar radar;
 
     private bool showWindow = true;
+    internal bool showEnemyRadar = true;
     private Rect defaultWindowRect = new(40, 40, 260, 170);
 
-    public FcsWindow(FSC fcs)
-    {
+    public FcsWindow(FSC fcs, TacticalRadar radar) {
         this.fcs = fcs;
+        this.radar = radar;
     }
 
-    public void OnGui()
-    {
+    public void OnGui() {
         if (!showWindow)
             return;
 
@@ -40,17 +41,22 @@ public class FcsWindow
         }
         windowRect.height += fcs.QueueCan.Count * 28f;
 
+        var aliveEnemies = radar.AliveUnits;
+        if (showEnemyRadar) {
+            int radarRows = 2 + Mathf.Min(aliveEnemies.Count, 10);
+            windowRect.height += 6f + radarRows * 24f;
+        }
+
         // 背景框
         GUI.Box(windowRect, "IronNest FCS");
-        
+
         float x = windowRect.x + 10f;
         float w = windowRect.width - 20f;
         float y = windowRect.y + 25f;
         const float h = 24f;
         const float gap = 4f;
 
-        if (!fcs.IsBound)
-        {
+        if (!fcs.IsBound) {
             GUI.Label(new Rect(x, y, w, h), "Waiting for game start.");
             y += h + gap;
             GUI.Label(new Rect(x, y, w, h), "Or press F9 to manually reload.");
@@ -84,17 +90,35 @@ public class FcsWindow
 
         GUI.Label(new Rect(x, y, w, h), $"Queued: {fcs.PendingCount}");
         y += h + gap;
-        foreach (var item in fcs.QueueCan)
-        {
+        foreach (var item in fcs.QueueCan) {
             GUI.Label(new Rect(x, y, w, h), $"  target{item.targetId} { ConvertPosition(item.position)} {item.angel,5:F1}°/{item.distance,5:F2}km {item.bulletType.ToString()} ");
             y += h + gap;
         }
 
+        if (showEnemyRadar) {
+            // ── Radar section ──
+            y += 6f;
+            GUI.Label(new Rect(x, y, w, h), $"Targets: {aliveEnemies.Count} alive  [{(radar.AutoPlaceMarkers ? "Auto" : "Manual")}]");
+            y += h + gap;
+
+            if (aliveEnemies.Count == 0) {
+                GUI.Label(new Rect(x, y, w, h), "No targets");
+                return;
+            }
+
+            for (int i = 0; i < Mathf.Min(aliveEnemies.Count, 10); i++) {
+                var unit = aliveEnemies[i];
+                GUI.Label(new Rect(x, y, w, h), $"  {unit.Name}  {unit.MapCoord}{(unit.IsArmed ? " AP" : "")}");
+                y += h + gap;
+            }
+            if (aliveEnemies.Count > 8) {
+                GUI.Label(new Rect(x, y, w, h), $"  ... +{aliveEnemies.Count - 8} more");
+            }
+        }
     }
 
     /// <summary> 计算坐标点所对应的区域字符串 </summary>
-    public static string ConvertPosition(Vector3 position)
-    {
+    public static string ConvertPosition(Vector3 position) {
         int leterIndex = (int)position.x;
         string zoneCol = leterIndex >= 0 && leterIndex < 26 ? ((char)('A' + leterIndex)).ToString() : "#";
         int zoneRow = (int)position.y + 1;

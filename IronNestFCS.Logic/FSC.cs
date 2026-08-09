@@ -37,6 +37,7 @@ public class FSC
     private HarmonyInstance? _harmony;
     
     private FcsSceneInteractor _sceneInteractor;
+    internal FcsSceneInteractor SceneInteractor => _sceneInteractor;
     private readonly PurchaseDeck _purchaseDeck = new();
     public readonly MapTable MapTable = new MapTable();
     public readonly BallisticCalculator BallisticCalculator = new BallisticCalculator();

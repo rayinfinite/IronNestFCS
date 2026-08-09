@@ -12,19 +12,24 @@ public class FcsModule : IFcsModule
 {
     private readonly FSC fcs = new();
     private FcsWindow? window;
+    private TacticalRadar? radar;
 
     public bool Initialize()
     {
-        window = new FcsWindow(fcs);
         bool bound = fcs.TryBind();
         // 返回绑定结果仅用于 Host 日志；窗口实例已建好，未绑定时会显示提示，
         // 进入场景后按 F9 重载即可绑定。
+        radar = new TacticalRadar(fcs);
+        window = new FcsWindow(fcs, radar);
+        fcs.SceneInteractor.fcsWindow = window;
+        fcs.SceneInteractor.radar = radar;
         return bound;
     }
 
     public void Update()
     {
         fcs.Update();
+        radar?.Update();
         // 高频火控逻辑入口：读炮塔/目标状态、算弹道等。后续在 FSC 上加方法并在此调用。
     }
 
@@ -37,5 +42,6 @@ public class FcsModule : IFcsModule
     {
         fcs.Dispose();
         window = null;
+        radar = null;
     }
 }

@@ -10,6 +10,8 @@ namespace IronNestFCS.Logic;
 
 public class FcsSceneInteractor {
     private FSC fcs;
+    internal FcsWindow? fcsWindow;
+    internal TacticalRadar? radar;
 
     private List<GameObject> destroyOnShutdown = new();
     private readonly ClickRaycaster clicks = new();
@@ -68,43 +70,23 @@ public class FcsSceneInteractor {
         const float z = -18.5881f;
         var x = 0.8f;
         var y = -0.65f;
-        
+
         GameObject? autoFireButton = null;
-        autoFireButton = AddButton(() => {
+        autoFireButton = CreateTextButton(() => {
             AutoFire = !AutoFire;
             SetColor(autoFireButton, AutoFire ? Color.red : Color.white);
-        }, AutoFire ? Color.red : Color.white);
-        autoFireButton.transform.position = new Vector3(x, y, z);
-        autoFireButton.transform.localScale = Vector3.one * 0.02f;
-        var autoFiretext = AddText("Auto Fire", 14f);
-        autoFiretext.transform.SetParent(autoFireButton.transform, false);
-        autoFiretext.transform.localPosition = new Vector3(-1.9f, 0, -10.6f);
-        autoFiretext.transform.localScale = Vector3.one * 1.0f;
-        
-        x -= 0.05f;
-        y -= 0.0045f;
-        
-        GameObject maxChargeButton = null;
-        maxChargeButton = AddButton(() => {
+        }, AutoFire ? Color.red : Color.white, "Auto Fire", ref x, ref y, z);
+
+        GameObject? maxChargeButton = null;
+        maxChargeButton = CreateTextButton(() => {
             maxCharge = !maxCharge;
             SetColor(maxChargeButton, maxCharge ? Color.red : Color.white);
-        }, maxCharge ? Color.red : Color.white);
-        maxChargeButton.transform.position = new Vector3(x, y, z);
-        maxChargeButton.transform.localScale = Vector3.one * 0.02f;
-        var maxChargeText = AddText("Max Charge", 14f);
-        maxChargeText.transform.SetParent(maxChargeButton.transform, false);
-        maxChargeText.transform.localPosition = new Vector3(-1.9f, 0, -10.6f);
-        maxChargeText.transform.localScale = Vector3.one * 1.0f;
-        
-        x -= 0.05f;
-        y -= 0.0045f;
-        
-        ////////////////
-        
+        }, maxCharge ? Color.red : Color.white, "Max Charge", ref x, ref y, z);
+
         for (var i = 1; i <= 4; i++) {
             var targetId = i;
             GameObject button = null;
-            button = AddButton(() => {
+            button = CreateTextButton(() => {
                 var task = fcs.MapTable.GetMarkTarget(targetId);
                 if (task == null) {
                     return; // 地图上没有这个编号的目标
@@ -118,17 +100,41 @@ public class FcsSceneInteractor {
                     SetColor(button, Color.red);
                     button.GetComponent<Collider>().enabled = true;
                 }, 1f));
-            }, Color.red);
-            button.transform.position = new Vector3(x, y, z);
-            button.transform.localScale = Vector3.one * 0.02f;
+            }, Color.red, "T" + targetId, ref x, ref y, z);
             targetButtons[targetId] = button;
-            var text = AddText("T" + targetId, 14f);
-            text.transform.SetParent(button.transform, false);
-            text.transform.localPosition = new Vector3(-1.9f, 0, -10.6f);
-            text.transform.localScale = Vector3.one * 1.0f;
-            x -= 0.05f;
-            y -= 0.0045f;
         }
+
+        // Show Enemy toggle
+        GameObject showEnemyBtn = null;
+        showEnemyBtn = CreateTextButton(() => {
+            if (fcsWindow != null) {
+                fcsWindow.showEnemyRadar = !fcsWindow.showEnemyRadar;
+                SetColor(showEnemyBtn, fcsWindow.showEnemyRadar ? Color.red : Color.white);
+            }
+        }, Color.red, "Show Enemy", ref x, ref y, z);
+
+        // Auto Marker toggle
+        GameObject autoMarkerBtn = null;
+        autoMarkerBtn = CreateTextButton(() => {
+            if (radar != null) {
+                radar.AutoPlaceMarkers = !radar.AutoPlaceMarkers;
+                SetColor(autoMarkerBtn, radar.AutoPlaceMarkers ? Color.red : Color.white);
+            }
+        }, Color.red, "Auto Marker", ref x, ref y, z);
+    }
+
+    private GameObject CreateTextButton(Action onClick, Color color, string label, ref float x, ref float y, float z)
+    {
+        var btn = AddButton(onClick, color);
+        btn.transform.position = new Vector3(x, y, z);
+        btn.transform.localScale = Vector3.one * 0.02f;
+        var text = AddText(label, 14f);
+        text.transform.SetParent(btn.transform, false);
+        text.transform.localPosition = new Vector3(-1.9f, 0, -10.6f);
+        text.transform.localScale = Vector3.one * 1.0f;
+        x -= 0.05f;
+        y -= 0.0045f;
+        return btn;
     }
 
     /// <summary>任务完成回调</summary>
